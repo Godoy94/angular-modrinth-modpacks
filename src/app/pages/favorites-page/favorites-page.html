@@ -1,0 +1,82 @@
+<main class="page">
+  <section class="hero">
+    <div>
+      <p class="eyebrow">Modrinth · sua lista</p>
+      <h1>Favoritos</h1>
+      <p class="hero__text">
+        Seus modpacks e shaders favoritos ficam guardados no <code>localStorage</code> deste
+        navegador.
+      </p>
+    </div>
+    <a class="btn btn--ghost" routerLink="/">← Voltar à galeria</a>
+  </section>
+
+  @if (!favorites.count()) {
+    <div class="state">
+      <span aria-hidden="true">☆</span>
+      <p>Você ainda não favoritou nenhum projeto. Explore a galeria e clique na estrela.</p>
+      <a class="btn btn--primary" routerLink="/">Explorar a galeria</a>
+    </div>
+  } @else {
+    <section class="panel filters" aria-label="Filtros dos favoritos">
+      <label class="field field--grow">
+        <span>Filtrar favoritos</span>
+        <input
+          type="search"
+          [value]="term()"
+          (input)="onSearch($event)"
+          placeholder="Nome do projeto"
+        />
+      </label>
+      <label class="field">
+        <span>Tipo</span>
+        <select [value]="typeFilter()" (change)="onType($event)">
+          <option value="">Todos</option>
+          <option value="modpack">Modpacks</option>
+          <option value="shader">Shaders</option>
+        </select>
+      </label>
+      <button type="button" class="btn btn--ghost" (click)="favorites.clear()">
+        Remover todos
+      </button>
+    </section>
+
+    @if (!visible().length) {
+      <div class="state">
+        <span aria-hidden="true">🔎</span>
+        <p>Nenhum favorito corresponde ao filtro.</p>
+      </div>
+    } @else {
+      <ul class="cards saved-list">
+        @for (f of visible(); track f.id) {
+          <li class="card saved-item">
+            <div class="saved-item__main">
+              @if (f.iconUrl; as icon) {
+                <img
+                  [src]="icon"
+                  alt=""
+                  width="48"
+                  height="48"
+                  loading="lazy"
+                  (error)="hideBrokenImage($event)"
+                />
+              }
+              <div>
+                <span class="badge" [attr.data-type]="f.type">{{ typeLabel(f.type) }}</span>
+                <h2>
+                  <a [routerLink]="['/projeto', f.slug]">{{ f.title }}</a>
+                </h2>
+              </div>
+            </div>
+            <div class="card__actions">
+              <a class="btn btn--primary btn--sm" [routerLink]="['/projeto', f.slug]">Ver ficha</a>
+              <button type="button" class="btn btn--sm" (click)="favorites.remove(f.id)">
+                Remover
+              </button>
+            </div>
+          </li>
+        }
+      </ul>
+    }
+  }
+</main>

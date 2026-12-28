@@ -1,0 +1,160 @@
+<main class="page">
+  <nav class="breadcrumb" aria-label="Navegação">
+    <button type="button" class="btn btn--ghost" (click)="back()">← Voltar</button>
+    <a routerLink="/">Galeria</a>
+    <a routerLink="/favoritos">Favoritos ({{ favorites.count() }})</a>
+  </nav>
+
+  @if (loading()) {
+    <div class="state" role="status">
+      <span class="spinner" aria-hidden="true"></span>
+      <p>Carregando ficha do projeto…</p>
+    </div>
+  } @else if (error(); as msg) {
+    <div class="state state--error" role="alert">
+      <span aria-hidden="true">⚠️</span>
+      <p>{{ msg }}</p>
+      <button type="button" class="btn btn--primary" (click)="load()">Tentar novamente</button>
+    </div>
+  } @else if (project(); as p) {
+    <article class="detail">
+      <header class="detail__head panel">
+        @if (p.iconUrl; as icon) {
+          <img
+            class="detail__icon"
+            [src]="icon"
+            alt=""
+            width="88"
+            height="88"
+            (error)="hideBrokenImage($event)"
+          />
+        }
+        <div class="detail__title">
+          <div class="card__meta">
+            <span class="badge" [attr.data-type]="p.type">{{ typeLabel(p.type) }}</span>
+            <span class="badge badge--soft">{{ p.license }}</span>
+          </div>
+          <h1>{{ p.title }}</h1>
+          <p class="muted">{{ p.description }}</p>
+        </div>
+        <div class="card__actions">
+          <button
+            type="button"
+            class="btn"
+            [class.btn--saved]="favorites.isFavorite(p.id)"
+            [attr.aria-pressed]="favorites.isFavorite(p.id)"
+            (click)="toggleFavorite(p)"
+          >
+            {{ favorites.isFavorite(p.id) ? '★ Favorito' : '☆ Favoritar' }}
+          </button>
+        </div>
+      </header>
+
+      <section class="stats" aria-label="Números do projeto">
+        <div class="stat">
+          <span>Downloads</span><strong>{{ formatNumber(p.downloads) }}</strong>
+        </div>
+        <div class="stat">
+          <span>Seguidores</span><strong>{{ formatNumber(p.follows) }}</strong>
+        </div>
+        <div class="stat">
+          <span>Versões do jogo</span><strong>{{ p.versions.length }}</strong>
+        </div>
+        <div class="stat">
+          <span>Atualizado</span><strong>{{ formatDate(p.updated) }}</strong>
+        </div>
+      </section>
+
+      <div class="detail__grid">
+        <section class="panel" aria-labelledby="sobre-title">
+          <h2 id="sobre-title">Sobre o projeto</h2>
+          <p class="detail__body">{{ p.body || p.description || 'Sem descrição detalhada.' }}</p>
+
+          <h3>Versões suportadas do Minecraft</h3>
+          @if (p.versions.length) {
+            <ul class="tags tags--versions" aria-label="Versões suportadas">
+              @for (
+                v of showAllVersions()
+                  ? latestVersions(p.versions, p.versions.length)
+                  : latestVersions(p.versions, 12);
+                track v
+              ) {
+                <li>{{ v }}</li>
+              }
+            </ul>
+            @if (p.versions.length > 12) {
+              <button
+                type="button"
+                class="btn btn--sm"
+                (click)="showAllVersions.set(!showAllVersions())"
+              >
+                {{ showAllVersions() ? 'Mostrar menos' : 'Mostrar todas as ' + p.versions.length }}
+              </button>
+            }
+          } @else {
+            <p class="muted">Nenhuma versão informada.</p>
+          }
+
+          @if (p.gallery.length) {
+            <h3>Galeria</h3>
+            <ul class="gallery" aria-label="Imagens do projeto">
+              @for (g of p.gallery; track g) {
+                <li>
+                  <img [src]="g" alt="" loading="lazy" (error)="hideBrokenImage($event)" />
+                </li>
+              }
+            </ul>
+          }
+        </section>
+
+        <aside class="panel" aria-labelledby="info-title">
+          <h2 id="info-title">Informações</h2>
+          <dl class="facts">
+            <div>
+              <dt>Licença</dt>
+              <dd>{{ p.licenseName }}</dd>
+            </div>
+            <div>
+              <dt>Loaders</dt>
+              <dd>{{ p.loaders.length ? p.loaders.join(', ') : 'Não informado' }}</dd>
+            </div>
+            <div>
+              <dt>Cliente</dt>
+              <dd>{{ p.clientSide }}</dd>
+            </div>
+            <div>
+              <dt>Servidor</dt>
+              <dd>{{ p.serverSide }}</dd>
+            </div>
+            <div>
+              <dt>Publicado em</dt>
+              <dd>{{ formatDate(p.published) }}</dd>
+            </div>
+            <div>
+              <dt>Categorias</dt>
+              <dd>
+                @if (p.categories.length) {
+                  <ul class="tags">
+                    @for (c of p.categories; track c) {
+                      <li>{{ categoryLabel(c) }}</li>
+                    }
+                  </ul>
+                } @else {
+                  Não informadas
+                }
+              </dd>
+            </div>
+          </dl>
+          <h3>Links</h3>
+          <ul class="links">
+            @for (l of p.links; track l.url) {
+              <li>
+                <a [href]="l.url" target="_blank" rel="noopener">{{ l.label }} ↗</a>
+              </li>
+            }
+          </ul>
+        </aside>
+      </div>
+    </article>
+  }
+</main>

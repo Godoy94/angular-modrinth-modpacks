@@ -1,0 +1,193 @@
+<main class="page">
+  <section class="hero">
+    <div>
+      <p class="eyebrow">Modrinth · Minecraft</p>
+      <h1>Galeria de modpacks e shaders</h1>
+      <p class="hero__text">
+        Descubra modpacks e shaders de Minecraft publicados no Modrinth, busque por nome, ordene por
+        downloads, seguidores ou atualização, veja versões suportadas, categorias e licença e monte
+        sua lista de favoritos.
+      </p>
+    </div>
+    <a class="hero__saved" routerLink="/favoritos">
+      <span aria-hidden="true">★</span>
+      <span>{{ favorites.count() }} favorito(s)</span>
+    </a>
+  </section>
+
+  <section class="panel filters" aria-label="Busca e filtros">
+    <div class="field">
+      <span id="tipo-label">Tipo de projeto</span>
+      <div class="segmented" role="group" aria-labelledby="tipo-label">
+        <button
+          type="button"
+          class="btn"
+          [class.btn--saved]="type() === 'modpack'"
+          [attr.aria-pressed]="type() === 'modpack'"
+          (click)="setType('modpack')"
+        >
+          📦 Modpacks
+        </button>
+        <button
+          type="button"
+          class="btn"
+          [class.btn--saved]="type() === 'shader'"
+          [attr.aria-pressed]="type() === 'shader'"
+          (click)="setType('shader')"
+        >
+          ✨ Shaders
+        </button>
+      </div>
+    </div>
+    <label class="field field--grow">
+      <span>Buscar {{ typeName() }}</span>
+      <input
+        type="search"
+        [formControl]="queryControl"
+        placeholder="Ex.: optimization, cobblemon, complementary"
+        autocomplete="off"
+      />
+    </label>
+    <label class="field">
+      <span>Ordenar por</span>
+      <select [formControl]="sortControl">
+        @for (o of sortOptions; track o.value) {
+          <option [value]="o.value">{{ o.label }}</option>
+        }
+      </select>
+    </label>
+    <div class="chips" aria-label="Sugestões de busca">
+      <span class="chips__label">Sugestões:</span>
+      @for (s of suggestions(); track s) {
+        <button type="button" class="chip" (click)="useSuggestion(s)">{{ s }}</button>
+      }
+    </div>
+  </section>
+
+  @if (!loading() && !error()) {
+    <section class="stats" aria-label="Resumo da busca">
+      <div class="stat">
+        <span>{{ type() === 'shader' ? 'Shaders' : 'Modpacks' }} encontrados</span>
+        <strong>{{ formatNumber(total()) }}</strong>
+      </div>
+      <div class="stat">
+        <span>Nesta página</span><strong>{{ items().length }}</strong>
+      </div>
+      <div class="stat">
+        <span>Downloads nesta página</span><strong>{{ formatCompact(downloadsOnPage()) }}</strong>
+      </div>
+      <div class="stat">
+        <span>Página</span><strong>{{ page() }} / {{ formatNumber(pages()) }}</strong>
+      </div>
+    </section>
+  }
+
+  <section class="results" aria-labelledby="results-title" [attr.aria-busy]="loading()">
+    <div class="results__head">
+      <h2 id="results-title">
+        @if (query()) {
+          Resultados para “{{ query() }}” em {{ typeName() }}
+        } @else {
+          {{ type() === 'shader' ? 'Shaders em destaque' : 'Modpacks em destaque' }}
+        }
+      </h2>
+    </div>
+
+    @if (loading()) {
+      <div class="state" role="status">
+        <span class="spinner" aria-hidden="true"></span>
+        <p>Carregando {{ typeName() }} do Modrinth…</p>
+      </div>
+    } @else if (error(); as msg) {
+      <div class="state state--error" role="alert">
+        <span aria-hidden="true">⚠️</span>
+        <p>{{ msg }}</p>
+        <button type="button" class="btn btn--primary" (click)="load()">Tentar novamente</button>
+      </div>
+    } @else if (!items().length) {
+      <div class="state">
+        <span aria-hidden="true">🔎</span>
+        <p>Nenhum resultado encontrado para essa busca.</p>
+      </div>
+    } @else {
+      <ul class="cards cards--grid projects">
+        @for (p of items(); track p.id) {
+          <li class="card project">
+            <div class="project__cover" [style.background]="p.color ? p.color + '22' : null">
+              @if (p.image ?? p.iconUrl; as img) {
+                <img [src]="img" alt="" loading="lazy" (error)="hideBrokenImage($event)" />
+              } @else {
+                <span aria-hidden="true">{{ p.type === 'shader' ? '✨' : '📦' }}</span>
+              }
+              <button
+                type="button"
+                class="project__fav"
+                [class.is-fav]="favorites.isFavorite(p.id)"
+                [attr.aria-pressed]="favorites.isFavorite(p.id)"
+                [attr.aria-label]="
+                  (favorites.isFavorite(p.id) ? 'Remover ' : 'Adicionar ') +
+                  p.title +
+                  (favorites.isFavorite(p.id) ? ' dos favoritos' : ' aos favoritos')
+                "
+                (click)="toggleFavorite(p)"
+              >
+                {{ favorites.isFavorite(p.id) ? '★' : '☆' }}
+              </button>
+            </div>
+            <div class="card__meta">
+              <span class="badge" [attr.data-type]="p.type">{{
+                p.type === 'shader' ? 'Shader' : 'Modpack'
+              }}</span>
+              <span class="badge badge--soft">{{ p.license }}</span>
+            </div>
+            <h3 class="project__title">
+              <a [routerLink]="['/projeto', p.slug]">{{ p.title }}</a>
+            </h3>
+            <p class="project__author">por {{ p.author }}</p>
+            <p class="project__desc">{{ p.description }}</p>
+            @if (p.categories.length) {
+              <ul class="tags" aria-label="Categorias">
+                @for (c of p.categories.slice(0, 4); track c) {
+                  <li>{{ categoryLabel(c) }}</li>
+                }
+              </ul>
+            }
+            <p class="project__versions">
+              🧩 {{ p.versions.length }} versões
+              @if (p.versions.length) {
+                · recentes: {{ latestVersions(p.versions, 3).join(', ') }}
+              }
+            </p>
+            <dl class="project__facts">
+              <div>
+                <dt>Downloads</dt>
+                <dd>{{ formatCompact(p.downloads) }}</dd>
+              </div>
+              <div>
+                <dt>Seguidores</dt>
+                <dd>{{ formatNumber(p.follows) }}</dd>
+              </div>
+              <div>
+                <dt>Atualizado</dt>
+                <dd>{{ formatDate(p.updated) }}</dd>
+              </div>
+            </dl>
+            <div class="card__actions">
+              <a class="btn btn--primary btn--sm" [routerLink]="['/projeto', p.slug]">Ver ficha</a>
+            </div>
+          </li>
+        }
+      </ul>
+
+      <nav class="pagination" aria-label="Paginação">
+        <button type="button" class="btn" [disabled]="!hasPrevious()" (click)="previousPage()">
+          ← Anterior
+        </button>
+        <span>Página {{ page() }} de {{ formatNumber(pages()) }}</span>
+        <button type="button" class="btn" [disabled]="!hasNext()" (click)="nextPage()">
+          Próxima →
+        </button>
+      </nav>
+    }
+  </section>
+</main>
